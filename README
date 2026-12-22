@@ -1,39 +1,43 @@
-## Project Description
+# Modular Multithreaded String Analyzer
 
-This is a Modular Multithreaded String Analyzer Pipeline implemented in C for an Operating Systems course at Reichman University.
+A configurable C pipeline that processes standard input through dynamically loaded transformation plugins.
 
-## Overview
+## Architecture
 
-A plugin-based system that processes input lines from STDIN through a chain of transformation plugins. Each plugin runs in its own thread and communicates with the next plugin via thread-safe bounded queues.
-
-## Features
-
-- Dynamic plugin loading (.so files)
-- Multithreaded architecture with proper synchronization
-- Thread-safe producer-consumer queues
-- 6 built-in plugins: logger, uppercaser, rotator, flipper, expander, typewriter
-- Graceful shutdown handling
-- Support for repeated plugin usage
-
-## Building
-```bash
-./build.sh
+```text
+stdin -> bounded queue -> plugin worker -> bounded queue -> next worker
 ```
 
-## Running
+Each plugin runs in its own POSIX thread. The host loads shared libraries using dlopen and resolves plugin interfaces using dlsym. Separate shared-object copies support repeated plugin names.
+
+## Engineering concepts
+
+- Dynamic plugin loading and modular interfaces.
+- Producer-consumer queues, mutexes and condition variables.
+- String ownership, resource cleanup and shutdown signaling.
+
+## Build, run and test
+
+Linux, Bash and GCC 13.
+
 ```bash
+bash build.sh
 echo "hello world" | ./output/analyzer 20 uppercaser rotator logger
+bash test.sh
 ```
 
-## Testing
-```bash
-./test.sh
-```
+Available plugins: logger, typewriter, uppercaser, rotator, flipper and expander.
 
-## Project Structure
+## Source layout
 
-- `main.c` - Main application
-- `plugins/` - Plugin implementations
-- `plugins/sync/` - Synchronization utilities (monitor, consumer-producer queue)
-- `build.sh` - Build script
-- `test.sh` - Test suite
+- `main.c`: Plugin loading and pipeline orchestration.
+- `plugins/`: Transformations and shared worker logic.
+- `plugins/sync/`: Queue and monitor implementations and tests.
+
+## Scope
+
+Prototype; shared queue state accessed under separate mutexes requires further synchronization review.
+
+## Credits
+
+Developed as part of the Operating Systems course at Reichman University.
